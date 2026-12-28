@@ -1,0 +1,24 @@
+{
+  "name": "maingame-sdk",
+  "version": "0.1.0",
+  "description": "SDK untuk game di maingame.ai.id: identitas pemain, simpan state, leaderboard. Di-inject server sebagai /sdk.js; repo ini canonical + skill AI agent.",
+  "license": "MIT",
+  "main": "sdk.js",
+  "types": "index.d.ts",
+  "files": [
+    "sdk.js",
+    "index.d.ts",
+    "skills",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/sdk.test.js",
+    "sync": "bash scripts/sync-to-backend.sh",
+    "check-sync": "bash scripts/check-sync.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

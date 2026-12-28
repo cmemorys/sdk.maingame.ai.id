@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Contoh integrasi Maingame SDK</title>
+  <!-- Di maingame.ai.id server meng-inject meta + <script src="/sdk.js">
+       ke <head> game sesungguhnya. Untuk membuka file ini lokal:
+       letakkan salinan sdk.js di samping file ini dan tambahkan
+       <script src="./sdk.js"></script> di sini, plus meta kosong
+       <meta name="maingame-game-slug" content="contoh-skor">. -->
+</head>
+<body>
+  <p id="status">Memuat…</p>
+  <button id="login" hidden>Masuk dengan Google</button>
+  <button id="main" hidden>Main: +10 skor</button>
+  <ol id="board"></ol>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+
+    async function render() {
+      const sdk = window.Maingame;
+      const player = await sdk?.me();
+      $('#status').textContent = player
+        ? 'Halo, ' + player.name + '!'
+        : 'Kamu belum masuk — skor tidak akan tersimpan.';
+      $('#login').hidden = !!player;
+      $('#main').hidden = false;
+
+      const entries = await sdk?.leaderboard('score', 10);
+      $('#board').innerHTML = (entries ?? []).map(function (e) {
+        return '<li>' + e.displayName + ' — ' + e.value + '</li>';
+      }).join('');
+    }
+
+    $('#login').onclick = () => window.Maingame?.signIn();
+    $('#main').onclick = async () => {
+      // Field 'score' harus leaderboard:true di state schema game
+      // (aggregation 'best', sort 'desc') sebelum skor bisa masuk board.
+      const saved = await window.Maingame?.submitScore('score', 10);
+      $('#status').textContent = saved === false
+        ? 'Skor tidak tersimpan (belum masuk / di luar bounds schema).'
+        : 'Skor terkirim.';
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
