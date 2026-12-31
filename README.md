@@ -63,6 +63,22 @@ Salin `index.d.ts` ke project game untuk autocomplete & type-check
 const player = await window.Maingame?.me();
 ```
 
+## Deploy build baru (CLI)
+
+Build game-mu lalu unggah versi baru dengan CLI resmi
+([npm: `maingame`](https://www.npmjs.com/package/maingame)):
+
+```bash
+npx maingame auth                 # masuk sekali lewat browser (akun developer/admin)
+npx maingame check dist           # periksa build lokal: sdk.js terbundle, field belum terdaftar, batas ukuran
+npx maingame upload <slug> dist   # unggah versi baru — tidak menayangkan
+```
+
+Checker berjalan 100% lokal; upload memakai token sekali pakai yang
+di-mint CLI sendiri langsung ke storage. Setelah `ready`, pratinjau dan
+tayangkan dari dashboard seperti biasa. Panduan lengkap:
+[maingame.ai.id/docs#cli](https://maingame.ai.id/docs#cli).
+
 ## Skill untuk AI agent
 
 [`skills/maingame-sdk/SKILL.md`](skills/maingame-sdk/SKILL.md) berisi

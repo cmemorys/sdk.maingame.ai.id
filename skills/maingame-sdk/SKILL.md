@@ -1,6 +1,6 @@
 ---
 name: maingame-sdk
-description: Integrate a browser game with maingame.ai.id using the injected Maingame SDK — signed-in player identity, per-player saved state, leaderboard reads, and score submission. Use when building, modifying, or debugging a game that runs at maingame.ai.id/play/<slug>, when adding login/score/leaderboard/save features to such a game, or when asked how a game talks to the maingame.ai.id platform.
+description: Use when building, modifying, deploying, or debugging a browser game that runs at maingame.ai.id/play/<slug>, when adding login, saved state, or leaderboard features via the injected Maingame SDK, or when publishing a new game build with the maingame CLI (npx maingame auth/check/upload).
 ---
 
 # Maingame SDK
@@ -35,9 +35,11 @@ out-of-bounds values. Schema rules (server-enforced):
   still readable/listed until overwritten).
 
 If the field you need does not exist yet, tell the human to add it in the
-dashboard (or use an account token against
-`PUT /api/admin/games/{id}/state-schema` on the admin host) — code alone
-cannot create it.
+dashboard — code alone cannot create it. Programmatically it takes a
+**full account token** (dashboard → token akun panel; 90-day expiry,
+revocable there) against `PUT /api/admin/games/{id}/state-schema` on the
+admin host. The CLI's 30-day upload-scoped token from `maingame auth`
+cannot do this — it only mints uploads.
 
 ## 2. Player identity & sign-in
 
@@ -91,13 +93,28 @@ Entries contain display names only, never emails.
 ## 5. Build & publish checklist
 
 1. Build the game with asset base `/play/<slug>/` (all asset URLs must
-   resolve under that prefix; the server rewrites/proxies them).
-2. Upload the build with the game's per-game key
-   (`X-Game-Key`), e.g. `scripts/import-game.sh <slug> <build-dir>
-   <game-key>` from the maingame.ai.id repo, or the async
-   init → S3 POST → complete flow. Uploading never publishes.
-3. A human previews then publishes the version from the admin dashboard.
-4. Smoke test: sign in, play, `submitScore` a value, then check
+   resolve under that prefix; the server rewrites/proxies them). Never
+   bundle `sdk.js` — the server rejects builds that do, on every upload
+   path.
+2. Run the local checker before uploading anything:
+   `npx maingame check <build-dir> --slug <slug>`. Fix every error it
+   reports (bundled `sdk.js`; writes to fields not declared in the
+   dashboard schema — declare them first, §1). Warnings are advisory.
+   Without credentials or `--offline` the schema cross-check is skipped
+   with an explicit warning; say so if you rely on it.
+3. Upload with the CLI: `npx maingame auth` once (opens the browser;
+   the human approves — this needs a developer/admin account, a player
+   account cannot authorize), then `npx maingame upload <slug>
+   <build-dir>`. The CLI checker-gates, mints a one-time upload token
+   itself, uploads straight to storage, and polls until `ready` or
+   `failed`. Never ask the human to paste a game key, account token, or
+   CLI token into chat or commands — there is nothing for them to hand
+   you. Uploading never publishes.
+   Fallback for existing CI pipelines only: the per-game key flow
+   (`X-Game-Key`, `scripts/import-game.sh` in the maingame.ai.id repo,
+   or the async init → S3 POST → complete flow) still works.
+4. A human previews then publishes the version from the admin dashboard.
+5. Smoke test: sign in, play, `submitScore` a value, then check
    `GET https://maingame.ai.id/api/games/<slug>/leaderboard/<field>`
    reflects it.
 
@@ -113,5 +130,12 @@ Entries contain display names only, never emails.
   code — use `window.Maingame`; don't invent endpoints. The public
   leaderboard REST endpoint above is the only raw-HTTP exception, and
   the SDK already wraps it.
+- Never solicit secrets: don't ask the human for a game key, account
+  token, or CLI token in chat. `maingame auth` is a browser flow the
+  human approves; the one-time upload token never leaves the CLI.
+- If `maingame auth` cannot complete because the account is a player
+  (not developer/admin), stop and tell the human an admin must upgrade
+  their role — do not retry in a loop or fall back to handling keys for
+  them.
 - Full API reference & examples: this repo's `README.md` and
   `examples/`. Platform/ops details: `docs/deploy.md` in maingame.ai.id.
